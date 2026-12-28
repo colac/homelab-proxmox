@@ -1,7 +1,7 @@
 ---
-# What core's update procedure covers, in apply order: Pi-hole first, the
-# Proxmox host last. The hosts themselves come from hosts.yml and dns/'s
-# generated inventory.
+# What core's update procedure covers, in apply order: the Pi-hole container,
+# the Raspberry Pi, the Proxmox host last. The hosts themselves come from
+# hosts.yml and dns/'s inventory (their order: ../ansible.cfg).
 all:
   children:
     update_targets:

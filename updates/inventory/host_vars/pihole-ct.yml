@@ -1,0 +1,4 @@
+---
+# The failover resolver: an LXC container, snapshotted before each update.
+update_kind: lxc
+update_proxmox_name: pihole

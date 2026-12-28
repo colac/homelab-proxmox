@@ -43,6 +43,20 @@
     quiet: true
   when: update_kind in ['vm', 'lxc']
 
+# apt runs with autoremove. Losing one of these would lock the procedure (or
+# you) out of the host, and a physical host has no snapshot to go back to.
+- name: Refuse an upgrade that would remove a protected package
+  ansible.builtin.assert:
+    that: update_host_plan.removes | intersect(update_protected_packages) | length == 0
+    fail_msg: >-
+      The upgrade would remove
+      {{ update_host_plan.removes | intersect(update_protected_packages) | join(', ') }}
+      from {{ inventory_hostname }}. Nothing was changed. If apt only thinks it is
+      unused, run `apt-mark manual <package>` there; otherwise find what
+      conflicts with it.
+    quiet: true
+  when: update_todo_apt | bool
+
 - name: Snapshot the guest
   ansible.builtin.include_tasks: snapshot.yml
   when: update_kind in ['vm', 'lxc'] and update_snapshot | bool

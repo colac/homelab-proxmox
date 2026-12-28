@@ -222,7 +222,8 @@ one step.
    Tailscale split-DNS (add `.53`), and TrueNAS (declared already: `.53`
    first, `.153` second; `mise run truenas:play playbooks/site.yml`). The
    monitoring agent runs on the Pi since 2026-11-18. Core's TODO tracks the
-   rest, and the update procedure, which does not cover the Pi yet.
+   rest. Updates: `mise run update` covers both resolvers
+   ([docs/UPDATES.md](../docs/UPDATES.md)).
 
 ## Operating it
 

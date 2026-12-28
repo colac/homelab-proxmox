@@ -87,18 +87,25 @@ messages, so nothing is lost while Tailscale is off.
 
 ## Test it
 
-From the laptop, with Tailscale on (a test alert, through the notifier's
-token; the address is the one the play printed):
+From the laptop, in this repo, with Tailscale on: a test alert with the
+notifier's token, then a test update with the runner's. The tokens go to
+curl on stdin, so they never show in the process list.
 
 ```bash
-curl -H "Authorization: Bearer $(sops -d --extract '["ntfy_notifier_token"]' dns/secrets.yaml)" \
-     -H "Priority: 4" -H "Title: Test alert" -d "Sent from the laptop" \
-     "https://pihole-pi.<tailnet>.ts.net:8443/homelab-alerts"
+url="https://pihole-pi.$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["MagicDNSSuffix"])'):8443"
+send() {  # send <token key> <topic> <priority> <title>
+  printf 'header = "Authorization: Bearer %s"\n' "$(sops -d --extract "[\"$1\"]" dns/secrets.yaml)" \
+    | curl -sS -K - -H "Priority: $3" -H "Title: $4" -d "Sent from the laptop" "$url/$2"
+}
+send ntfy_notifier_token homelab-alerts 4 "Test alert"
+send ntfy_runner_token homelab-agent 3 "Test investigation update"
 ```
 
-With the phone on Tailscale, the message arrives and the doorbell stays
+With the phone on Tailscale, the messages arrive and the doorbell stays
 quiet (the phone is online). With the phone on another VPN, the doorbell
-rings within seconds. Without Tailscale on the laptop, the URL does not
+rings within seconds, once per 15 minutes at most
+(`ntfy_doorbell_throttle_minutes`); switch back to Tailscale and the
+messages arrive. Without Tailscale on the laptop, the URL does not
 resolve: the server is not reachable from outside the tailnet.
 
 On the Pi: `journalctl -u ntfy-doorbell` says why each message rang or not;
@@ -144,6 +151,3 @@ Values generated since then exist only in `dns/secrets.yaml`, encrypted.
   `192.168.1.0/24` yet. Before it does, Pi-hole's listening mode must
   accept tailnet clients (`pihole_listening_mode: ALL` for `pihole-pi`, or
   confirm they arrive SNATed).
-- **Updates:** core's update procedure does not cover the Pi; `apt` keeps
-  ntfy (pinned here) and Tailscale (its own repository) as they are until
-  the next play or `apt upgrade`.

@@ -98,19 +98,16 @@ workloads for Nextcloud and k3s.
       `mise run truenas:play playbooks/site.yml`. Until then DNS still goes
       down with Proxmox. Monitoring's
       `docs/ai-ops/deployment.md` step 8 has the same list
-- [ ] **Updates for the Pi:** `updates/` cannot update it yet.
-      `updates/ansible.cfg` loads only the generated `pihole.yml`, and
-      `updates/inventory/group_vars/pihole.yml` sets `update_kind: lxc` and
-      `update_proxmox_name: pihole` for the whole group, so the Pi would be
-      treated as the container. The `update` role knows only `vm`, `lxc` and
-      `pve`; a physical host needs its own kind (no snapshot, its own reboot).
-      Until then: `apt` by hand, which also covers ntfy and Tailscale
+- [x] **Updates for the Pi** (2026-12-28): `updates/` covers it as a new
+      `update_kind: host` (no snapshot, its own reboot), after the container
 - [x] **Monitor them:** both are agent targets on `dns-agents-policy`
       (`pihole-ct` 2026-10-08, `pihole-pi` 2026-11-18); the `pihole-silent`
       alert rule is written in monitoring, not applied yet
 - [ ] **The Pi's notification services** (`dns/NTFY.md`: Tailscale, the
-      private ntfy, the doorbell): written 2026-11-19, not applied. Steps in
-      monitoring's `docs/ai-ops/deployment.md`, step 1
+      private ntfy, the doorbell): applied 2026-11-21, credentials in
+      `dns/secrets.yaml`, the phone subscribed. Tick once the test in
+      monitoring's `docs/ai-ops/deployment.md`, step 1, reaches the phone
+      and rings the doorbell
 - [ ] **Move `home-nas.local` into the zone** (`nas.<zone>`): `.local` is
       mDNS's, and some clients never ask Pi-hole for it
 - [ ] **CoreDNS** as an authoritative zone with transfers to the secondary —

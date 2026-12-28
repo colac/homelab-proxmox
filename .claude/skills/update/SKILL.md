@@ -1,9 +1,9 @@
 ---
 name: update
-description: Update core's machines — the Pi-hole container and the Proxmox host — with core's own update procedure (colac.homelab.update), including reboots and the Proxmox host reboot. Use when asked to update, patch or reboot Pi-hole or the Proxmox host, or when the homelab-update skill gets to core.
+description: Update core's machines — both Pi-holes (the container and the Raspberry Pi) and the Proxmox host — with core's own update procedure (colac.homelab.update), including reboots and the Proxmox host reboot. Use when asked to update, patch or reboot Pi-hole, the Raspberry Pi or the Proxmox host, or when the homelab-update skill gets to core.
 ---
 
-# Update core: Pi-hole and the Proxmox host
+# Update core: both Pi-holes and the Proxmox host
 
 The procedure and its rules are in [docs/UPDATES.md](../../../docs/UPDATES.md);
 this is how to run it. Everything runs from this repo, with SSH keys only (no
@@ -19,10 +19,19 @@ share the shell's working directory and race.
 | Step | Command | Changes |
 |---|---|---|
 | Report | `mise run update` | Nothing (apt's lists only). JSON in `updates/reports/latest.json` |
-| Pi-hole | `mise run update:apply` | Snapshot, apt, `pihole -up`, health |
+| Both Pi-holes | `mise run update:apply` | Per host: snapshot (container only), apt, `pihole -up`, health |
 | Proxmox packages | add `-e update_allow_pve=true` | apt on the host. No reboot |
-| Guest reboots | add `-e update_reboot=true` | Restarts Pi-hole when it needs it (a new library or kernel) |
-| Host reboot | add `-e update_reboot_pve=true` | Reboots the host last, after Pi-hole |
+| Pi-hole reboots | add `-e update_reboot=true` | Restarts each Pi-hole that needs it (a new library or kernel) |
+| Host reboot | add `-e update_reboot_pve=true` | Reboots the host last, after both Pi-holes |
+
+The Pi-holes go one at a time, `pihole-ct` (failover) before `pihole-pi`
+(primary), so one always answers DNS. The Raspberry Pi is a physical machine:
+no snapshot, so **no rollback**. If it fails, show the user the failing task;
+the container keeps answering. Its reboot also stops ntfy, the doorbell and
+the alert notifier for a minute or two.
+
+Apply refuses a host where apt would remove `sudo`, `python3` or
+`openssh-server` (the report's `removes:`). Show the user; never force it.
 
 The host reboot restarts every guest, including monitoring's and workloads'
 VMs. So:
