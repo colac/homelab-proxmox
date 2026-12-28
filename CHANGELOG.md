@@ -1,3 +1,19 @@
+# [2.6.0](https://github.com/colac/homelab-proxmox/compare/v2.5.1...v2.6.0) (2026-12-28)
+
+### Bug Fixes
+
+* **dns:** end the ntfy and doorbell checks cleanly on a fresh Pi ([1f636fd](https://github.com/colac/homelab-proxmox/commit/1f636fd7ee83c04d3ac77844317d5fb7d1c529bd))
+
+### Features
+
+* **ansible:** add agent_access, a limited account for AI agents ([91391ce](https://github.com/colac/homelab-proxmox/commit/91391cee3f8c505aabcccf12f497ca5bf4f6f697))
+* **dns:** add the Raspberry Pi's first-boot files ([f1474d5](https://github.com/colac/homelab-proxmox/commit/f1474d532e2f1297e906413f5e3072f34d40b83f))
+* **dns:** deploy the Pi's notification services and the agent account ([f9bc41a](https://github.com/colac/homelab-proxmox/commit/f9bc41a5bc1ff9072b3f610fa752cf21b56a2511))
+* **dns:** generate the ntfy credentials ([8f5b232](https://github.com/colac/homelab-proxmox/commit/8f5b2329de051e25c49caf9fe9ea1648a8bc97ea))
+* **proxmox:** replace mcp@pve with homelab-agent@pve ([9802cd6](https://github.com/colac/homelab-proxmox/commit/9802cd628bca0560421a2f48f5695948a70a9b4e))
+* **truenas:** resolve through the Raspberry Pi first ([455818b](https://github.com/colac/homelab-proxmox/commit/455818b052afd8a27b21b15cf0c4700847ca2614))
+* **update:** cover the Raspberry Pi and refuse risky removals ([4a64013](https://github.com/colac/homelab-proxmox/commit/4a640133ad3ca297258eab5fd2861f3d9286dd77))
+
 ## [2.5.1](https://github.com/colac/homelab-proxmox/compare/v2.5.0...v2.5.1) (2026-11-10)
 
 
