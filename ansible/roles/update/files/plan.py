@@ -107,7 +107,7 @@ def main():
         entry.update({
             "os": facts["os"], "pending": len(upg), "security": sum(1 for p in upg if p["security"]),
             "packages": [p["name"] for p in upg], "apt_errors": facts["apt"]["errors"],
-            "held": {p["name"]: p["held"] for p in held},
+            "held": {p["name"]: p["held"] for p in held}, "removes": facts["apt"]["removes"],
             "reboot": facts["reboot"]["reasons"], "restart": facts["restart_units"],
             "health": facts["health"],
         })
@@ -159,6 +159,9 @@ def main():
         if e["held"]:
             reasons = sorted(set(e["held"].values()))
             line += ", %d held back by apt (%s)" % (len(e["held"]), ", ".join(reasons))
+        if e["removes"]:
+            more = len(e["removes"]) - 5
+            line += "; removes: " + ", ".join(e["removes"][:5]) + (" +%d more" % more if more > 0 else "")
         if e["reboot"]:
             line += "; reboot: " + "; ".join(e["reboot"])
         if e["restart"]:

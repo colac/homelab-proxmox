@@ -1,0 +1,8 @@
+---
+# The primary resolver: a Raspberry Pi, so no snapshot and no rollback. It is
+# updated after the container, which answers DNS meanwhile. It also runs the
+# notification services (dns/NTFY.md).
+update_kind: host
+update_checks:
+  - systemd: [pihole-FTL, tailscaled, ntfy, ntfy-doorbell]
+  - port: 53

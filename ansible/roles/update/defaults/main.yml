@@ -7,13 +7,15 @@
 #   group proxmox_hosts    the Proxmox node: snapshots and container restarts
 #                          run there as root; its guest list identifies each
 #                          target. Updated only where it is also a target (core).
-#   per target: update_kind (vm | lxc | pve), update_proxmox_name (the guest's
-#               name on Proxmox; vm and lxc only), update_checks,
+#   per target: update_kind (vm | lxc | pve | host), update_proxmox_name (the
+#               guest's name on Proxmox; vm and lxc only), update_checks,
 #               and update_components (usually group_vars).
+#               host = a physical machine: no snapshot, so no rollback.
 
 # false = report only; the consumer's update:apply task sets it.
 update_apply: false
-# Reboot guests that need it after applying. Never the Proxmox host.
+# Reboot guests and physical hosts that need it after applying. Never the
+# Proxmox host.
 update_reboot: false
 # Reboot the Proxmox host when it needs it (core). Every guest goes down with
 # it: apply refuses while a running guest does not start at boot, and waits
@@ -28,6 +30,8 @@ update_force: []
 # preupdate_* snapshots per guest.
 update_snapshot: true
 update_snapshot_keep: 2
+# Apply refuses a host where apt would remove one of these.
+update_protected_packages: [sudo, python3, openssh-server]
 # Health after apply: tries × delay seconds before the run fails.
 update_health_retries: 40
 update_health_delay: 15

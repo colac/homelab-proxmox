@@ -8,7 +8,7 @@ split on purpose ([ARCHITECTURE.md](ARCHITECTURE.md)).
 
 | Repo | Command | Covers |
 |---|---|---|
-| core | `mise run update` | The Proxmox host and the Pi-hole container (`dns/`) |
+| core | `mise run update` | The Proxmox host and both Pi-holes (`dns/`): the container and the Raspberry Pi |
 | monitoring | `mise run update` | The monitoring VM: Elastic Stack, its Elastic Agent, the exporters |
 | workloads | `mise run update <app>` (`nextcloud`) | The app's VM: Nextcloud AIO, Caddy |
 | core | `mise run truenas:update` | TrueNAS: its own API, not this playbook ([TrueNAS/RUNBOOK.md § D](../TrueNAS/RUNBOOK.md#d-updates)) |
@@ -33,6 +33,7 @@ The Claude Code skills `homelab-update` (all repos, in order) and
 changes nothing else. Per host it reports:
 
 - pending packages (and how many are security updates);
+- the packages the upgrade would remove;
 - whether a reboot is needed (a newer kernel, or the OS asks for one);
 - which services still run code from a replaced library;
 - the health checks;
@@ -53,16 +54,20 @@ version.
 **`mise run update:apply`** goes host by host and stops the whole run at the
 first failure:
 
-1. **Refuses** a host that was already unhealthy, and a guest that does not
-   match exactly one VM or container on Proxmox by name.
+1. **Refuses** a host that was already unhealthy, a guest that does not
+   match exactly one VM or container on Proxmox by name, and a host where apt
+   would remove a protected package (`update_protected_packages`: `sudo`,
+   `python3`, `openssh-server`).
 2. **Snapshots** the guest on Proxmox (`preupdate_<date>_<time>`; the last
-   two are kept).
+   two are kept). A physical host (the Raspberry Pi) has none, so it has no
+   rollback: its configuration is code, and the container answers DNS meanwhile.
 3. **`apt full-upgrade`**, keeping existing config files.
 4. **Component updates** that the repo applies itself (`apply_role`): today
    `pihole -up` (core) and AIO's own update script (workloads).
-5. **Reboots** only with `-e update_reboot=true`, and only guests that need it.
+5. **Reboots** only with `-e update_reboot=true`, and only guests
+   and physical hosts that need it.
    The Proxmox host reboots only with `-e update_reboot_pve=true` (core), last,
-   after its guests. It refuses while a running guest does not start at boot,
+   after both Pi-holes. It refuses while a running guest does not start at boot,
    and waits until every guest that was running runs again.
 6. **Waits until healthy**. If the host is not healthy in time, the run stops
    and prints the rollback command (`qm rollback <vmid> <snapshot>`, or
@@ -73,9 +78,9 @@ Flags (added after the command):
 
 | Flag | Effect |
 |---|---|
-| `-e update_reboot=true` | Reboot guests that need it |
+| `-e update_reboot=true` | Reboot guests and the Raspberry Pi when they need it |
 | `-e update_allow_pve=true` | Core: also upgrade the Proxmox host's packages |
-| `-e update_reboot_pve=true` | Core: reboot the Proxmox host when it needs it, after Pi-hole. Every guest restarts with it, so run each repo's `mise run update` afterwards to see their health |
+| `-e update_reboot_pve=true` | Core: reboot the Proxmox host when it needs it, after both Pi-holes. Every guest restarts with it, so run each repo's `mise run update` afterwards to see their health |
 | `-e '{"update_force": ["Nextcloud AIO"]}'` | Run a component's update even when its version is current |
 | `-e update_snapshot=false` | Skip the snapshot (storage without snapshot support) |
 | `--limit <host>` / `--limit '!<host>'` | One host only / all but one |
@@ -111,6 +116,7 @@ what makes "all updates are managed" checkable:
   with `update_proxmox_name`, and add the name to core's
   `update_guests_elsewhere` (`updates/inventory/group_vars/all.yml`). Until
   then core's report lists it as UNTRACKED.
+- **A physical host:** put it in `update_targets` with `update_kind: host`.
 - **A health check:** `update_checks` (systemd units, a port, required
   containers, or a command's JSON output). Apply waits for these after
   updating, so they decide whether an update "worked".
@@ -139,7 +145,7 @@ The full contract is in `ansible/roles/update/defaults/main.yml`.
 3. **Unattended low-risk updates.**
    - The Ubuntu VMs already install security updates by themselves; the timer
      adds the reboots.
-   - The same for the Pi-hole container.
+   - The same for both Pi-holes.
    - AIO's daily backup with automatic updates, once its Borg target exists.
    - Renovate pull requests for the pins.
 4. **An AI agent.** It runs the same tasks, started by a timer or a Renovate
@@ -154,6 +160,7 @@ The full contract is in `ansible/roles/update/defaults/main.yml`.
 |---|---|---|
 | `mise run update` (report) | Ask first (it reaches live hosts) | Allowed |
 | `update:apply` on guests, no reboot | Ask first | Allowed, one repo at a time, stop on the first failure |
+| `update:apply` on the Raspberry Pi | Ask first | Never: no snapshot, and it is the primary DNS (`--limit '!pihole-pi'`) |
 | `-e update_reboot=true` | Ask first | Allowed for guests; not on the Proxmox host |
 | `-e update_allow_pve=true` | Ask first | Never: a human runs it |
 | `-e update_reboot_pve=true` | Ask first | Never: a human runs it |

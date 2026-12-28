@@ -1,14 +1,14 @@
 ---
-# The Pi-hole container (dns/). Ansible is its root, as in dns/ansible.
+# Both Pi-hole resolvers (dns/); what differs per host is in ../host_vars/.
+# Ansible is the container's root, as in dns/ansible; the Raspberry Pi's own
+# user and become come from dns/ansible/inventory/hosts.yml.
 ansible_user: root
-update_kind: lxc
-update_proxmox_name: pihole
 update_checks:
   - systemd: [pihole-FTL]
   - port: 53
 update_components:
   - name: Pi-hole
-    hosts: [pihole-ct]
+    hosts: [pihole-ct, pihole-pi]
     version: {pihole: true}
     apply: "mise run update:apply"
     apply_role: {name: pihole, tasks_from: update}

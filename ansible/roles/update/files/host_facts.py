@@ -51,7 +51,7 @@ def os_name():
 
 
 def apt(refresh):
-    result = {"errors": [], "upgradable": []}
+    result = {"errors": [], "upgradable": [], "removes": []}
     if not shutil.which("apt-get"):
         result["errors"].append("apt-get not found")
         return result
@@ -60,7 +60,7 @@ def apt(refresh):
         result["errors"] = [l.strip() for l in (out + err).splitlines() if l.startswith(("E:", "Err:"))]
         if rc != 0 and not result["errors"]:
             result["errors"].append("apt-get update exited %d" % rc)
-    held = held_back()
+    held, result["removes"] = simulate_upgrade()
     _, out, _ = run(["apt", "list", "--upgradable"])
     for line in out.splitlines():
         # name/suite1,suite2 version arch [upgradable from: old]
@@ -71,25 +71,31 @@ def apt(refresh):
     return result
 
 
-def held_back():
-    """Upgradable packages apt would not install now, with the reason.
+def simulate_upgrade():
+    """What apply's full-upgrade would hold back (with the reason) and remove.
 
     `apt list --upgradable` includes Ubuntu's phased updates, which apt
     defers until the rollout reaches this machine, and packages it keeps back
     (unresolvable). apt full-upgrade installs neither, so the report must not
-    count them as pending. A simulation lists both.
+    count them as pending. A simulation lists both. It uses --auto-remove, as
+    apply does, so the removals include packages apt considers unused.
     """
-    _, out, _ = run(["apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade"], timeout=300)
-    held, reason = {}, None
+    _, out, _ = run(["apt-get", "-s", "-o", "Debug::NoLocking=1", "--auto-remove", "dist-upgrade"], timeout=300)
+    held, removes, reason = {}, [], None
     for line in out.splitlines():
         if line.startswith("The following") and line.rstrip().endswith(":"):
-            reason = ("phased" if "phasing" in line else "kept back" if "kept back" in line else None)
+            reason = ("phased" if "phasing" in line else "kept back" if "kept back" in line
+                      else "removed" if "REMOVED" in line else None)
         elif reason and line.startswith(" "):
             for name in line.split():
-                held[name.split(":")[0]] = reason
+                name = name.rstrip("*").split(":")[0]
+                if reason == "removed":
+                    removes.append(name)
+                else:
+                    held[name] = reason
         else:
             reason = None
-    return held
+    return held, removes
 
 
 def reboot():

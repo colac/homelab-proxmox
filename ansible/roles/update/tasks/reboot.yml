@@ -1,11 +1,11 @@
 ---
-# A VM reboots itself; a container is restarted from the Proxmox node (inside
+# A VM or physical host reboots itself; a container is restarted from the Proxmox node (inside
 # an LXC, the reboot module cannot tell the new boot from the old one).
-- name: Reboot the VM
+- name: Reboot the VM or physical host
   ansible.builtin.reboot:
     msg: "Rebooting after the homelab update procedure"
     reboot_timeout: 900
-  when: update_kind == 'vm'
+  when: update_kind in ['vm', 'host']
 
 - name: Restart the container from Proxmox
   ansible.builtin.command:
